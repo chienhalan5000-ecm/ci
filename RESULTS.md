@@ -222,6 +222,42 @@ Not caught: a name that is put together or stored first (`{[key]: ...}`), a clas
 `document.write`. The scan also cannot tell whether an exception gives a reason, that is for the review. `@{!! x !!}`, which Blade prints as
 text, is refused although it is harmless.
 
+## Moved to this repo (ECM-104)
+
+2027-01-01. `v1.0.0` here has the content of `v2.0.0` of `infra`. One rule is new: `pins` accepts, of our own repos, only `ci` by full version.
+
+Planted problems, on throwaway branches of a private repo that called the commit of `v1.0.0` by branch name. All are red where they should be:
+
+| Run | Red in |
+|---|---|
+| [Security scan](https://github.com/chienhalan5000-ecm/infra/actions/runs/53123356199) | All six checks: a token in git and in an image layer, `lodash` 4.17.20, a JWT without signature, raw HTML in React and in Blade, a root user, an image with a critical CVE. `pins`: `infra` by tag, `ci@v1`, `ci@main`, an action by tag, an image without digest |
+| [Go checks](https://github.com/chienhalan5000-ecm/infra/actions/runs/53123356061) | Format, `go vet`, `go mod tidy`, staticcheck, govulncheck |
+| [`test/run.sh check`](https://github.com/chienhalan5000-ecm/infra/actions/runs/53123356931), [a data race](https://github.com/chienhalan5000-ecm/infra/actions/runs/53123357050) | The step meant for it |
+| [`npm run check`, and a publish with a wrong tag](https://github.com/chienhalan5000-ecm/infra/actions/runs/53123357028) | The step meant for it |
+| [A changed migration](https://github.com/chienhalan5000-ecm/infra/actions/runs/53123361684) | `go.yml`, `nestjs.yml` and `migrations` called alone |
+| The same small repos without a problem: [Go](https://github.com/chienhalan5000-ecm/infra/actions/runs/53123356642), [NestJS](https://github.com/chienhalan5000-ecm/infra/actions/runs/53123356453) | Nothing, green |
+
+The pull requests that moved the repos, all green with `v1.0.0`, in the private repos and with their keys and tokens:
+
+| Repo | From | Runs | Images built and scanned |
+|---|---|---|---|
+| `go-platform` | `infra` `v2.0.0` | [ci](https://github.com/chienhalan5000-ecm/go-platform/actions/runs/53124079461), [security](https://github.com/chienhalan5000-ecm/go-platform/actions/runs/53124079469) | |
+| `outbox` | `v2.0.0` | [ci](https://github.com/chienhalan5000-ecm/outbox/actions/runs/53124079135), [security](https://github.com/chienhalan5000-ecm/outbox/actions/runs/53124079147) | 1 |
+| `inbox` | `v2.0.0` | [ci](https://github.com/chienhalan5000-ecm/inbox/actions/runs/53124080233), [security](https://github.com/chienhalan5000-ecm/inbox/actions/runs/53124080125) | |
+| `search` | `v2.0.0` | [ci](https://github.com/chienhalan5000-ecm/search/actions/runs/53124082265), [security](https://github.com/chienhalan5000-ecm/search/actions/runs/53124082340) | 2 |
+| `catalog` | `v1.5.0` | [ci](https://github.com/chienhalan5000-ecm/catalog/actions/runs/53124081403), [security](https://github.com/chienhalan5000-ecm/catalog/actions/runs/53124081583) | 2 |
+| `pricing` | `v1.5.0` | [ci](https://github.com/chienhalan5000-ecm/pricing/actions/runs/53124080190), [security](https://github.com/chienhalan5000-ecm/pricing/actions/runs/53124080203) | 2 |
+| `seller` | `v1.5.0` | [ci](https://github.com/chienhalan5000-ecm/seller/actions/runs/53124080201), [security](https://github.com/chienhalan5000-ecm/seller/actions/runs/53124080550) | 2 |
+| `storefront-web` | `v1.7.0` | [ci](https://github.com/chienhalan5000-ecm/storefront-web/actions/runs/53124081073), [security](https://github.com/chienhalan5000-ecm/storefront-web/actions/runs/53124081364) | 1 |
+| `nest-platform` | `v1.1.0` | [ci](https://github.com/chienhalan5000-ecm/nest-platform/actions/runs/53124082125), [security](https://github.com/chienhalan5000-ecm/nest-platform/actions/runs/53124082008) | |
+| `contracts` | `v1.0.0` | [ci](https://github.com/chienhalan5000-ecm/contracts/actions/runs/53124080825), [security](https://github.com/chienhalan5000-ecm/contracts/actions/runs/53124081208) | |
+| `infra` | its own files | [security](https://github.com/chienhalan5000-ecm/infra/actions/runs/53125439379), [images](https://github.com/chienhalan5000-ecm/infra/actions/runs/53125439192) | 1 |
+
+No repo had to change anything but the address. Moving and deleting the tag `v1.0.0` and a force push to `main` were tried as the owner of the
+organisation: GitHub refuses them, also through its API. Nobody is on the list of exceptions of the two rule sets.
+
+Not tried here: publishing a package with `npm-publish.yml`, that needs a release of `outbox` or `inbox`. Its check of the tag ran.
+
 ## Not proven
 
 - A deploy key that opens a real private repo (ECM-56), and reading a real package with `npm_token` (ECM-57).
