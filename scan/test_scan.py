@@ -103,9 +103,10 @@ class Judges(unittest.TestCase):
 
 class BuildSecrets(unittest.TestCase):
     def test_taken_out_of_the_environment(self):
-        env = {"PATH": "/bin", "NPM_TOKEN": "t", "GO_PLATFORM_KEY": "a\nb", "OUTBOX_KEY": ""}
-        self.assertEqual(scan.build_secrets(env), {"NPM_TOKEN": "t", "GO_PLATFORM_KEY": "a\nb\n"})
+        env = {"PATH": "/bin", "NPM_TOKEN": "t"}
+        self.assertEqual(scan.build_secrets(env), {"NPM_TOKEN": "t"})
         self.assertEqual(env, {"PATH": "/bin"})
+        self.assertEqual(scan.build_secrets({"NPM_TOKEN": ""}), {})  # an empty one would hide that it is missing
 
 
 class OwnRules(unittest.TestCase):

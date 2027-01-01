@@ -8,8 +8,8 @@ Exit code: 0 clean or only reported findings, 1 a finding that fails the build, 
 What fails and what is only reported is decided in this file; the reasons are in RESULTS.md. A repo records its
 exceptions in .github/scan/: betterleaks-ignore, osv-scanner.toml, trivyignore.yaml.
 
-An image build that needs a secret gets it from the environment variable NPM_TOKEN, GO_PLATFORM_KEY, OUTBOX_KEY or
-INBOX_KEY. The Dockerfile reads it with --mount=type=secret,id=npm_token, the same name in lower case.
+An image build that reads GitHub Packages gets the token from the environment variable NPM_TOKEN. The Dockerfile reads it with
+--mount=type=secret,id=npm_token.
 """
 import argparse
 import hashlib
@@ -43,7 +43,7 @@ RULES = ["go", "javascript", "typescript", "php", "python", "bash", "yaml", "gen
          "generic/unicode"]  # trivy reads the Dockerfiles
 OWN_RULES = Path(__file__).resolve().parent / "rules"
 
-BUILD_SECRETS = ("NPM_TOKEN", "GO_PLATFORM_KEY", "OUTBOX_KEY", "INBOX_KEY")
+BUILD_SECRETS = ("NPM_TOKEN",)
 
 CACHE = Path(os.environ.get("ECM_SCAN_CACHE", Path.home() / ".cache" / "ecm-scan"))
 
@@ -252,9 +252,7 @@ def yaml_pins(text, workflow):
 
 def build_secrets(env):
     """Takes the secrets out of env, so that only `docker build` gets them and not the scanners."""
-    found = {name: value for name in BUILD_SECRETS if (value := env.pop(name, ""))}
-    # `gh secret set` drops the last line break, and ssh refuses a key without it.
-    return {name: value.rstrip("\n") + "\n" if name.endswith("_KEY") else value for name, value in found.items()}
+    return {name: value for name in BUILD_SECRETS if (value := env.pop(name, ""))}
 
 
 def image(repo, spec, keys):
