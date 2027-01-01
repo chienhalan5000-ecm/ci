@@ -40,7 +40,7 @@ Take the newest tag from `git tag --list 'v*' --sort=-v:refname`. Write no steps
 
     jobs:
       check:
-        uses: chienhalan5000-ecm/ci/.github/workflows/nestjs.yml@v1.0.0
+        uses: chienhalan5000-ecm/ci/.github/workflows/nestjs.yml@v2.0.0
 
 `.github/workflows/security.yml`, with a minute of its own in the `cron` line:
 
@@ -63,7 +63,7 @@ Take the newest tag from `git tag --list 'v*' --sort=-v:refname`. Write no steps
 
     jobs:
       scan:
-        uses: chienhalan5000-ecm/ci/.github/workflows/security-scan.yml@v1.0.0
+        uses: chienhalan5000-ecm/ci/.github/workflows/security-scan.yml@v2.0.0
         with:
           images: |
             .
@@ -74,7 +74,7 @@ Take the newest tag from `git tag --list 'v*' --sort=-v:refname`. Write no steps
 
 Only the step for the migrations, in a job that checks out with `fetch-depth: 0`:
 
-    - uses: chienhalan5000-ecm/ci/migrations@v1.0.0
+    - uses: chienhalan5000-ecm/ci/migrations@v2.0.0
 
 ## A Go repo
 
@@ -92,17 +92,20 @@ A repo writes none of the shared checks itself. `go/check.sh` has them, with the
 
 Without `exec` the repo is red.
 
-## Tests that need a key
+## Tests that need a token
 
-`go.yml` takes `go_platform_key` and `inbox_key`, the deploy keys of two private modules, and `npm_token` for a repo that also has an npm
-package. All are optional. Only `test/run.sh up` gets them, as `GO_PLATFORM_KEY`, `INBOX_KEY` and `NODE_AUTH_TOKEN`; that command downloads
-what the tests need and must delete the keys before it ends. So `check` and the tests run without them.
+Go modules and Composer packages of ours come from public repos and need nothing. GitHub Packages asks for a token even for a public
+package, so `go.yml` takes `npm_token` for a repo that also has an npm package. It is optional. Only `test/run.sh up` gets it, as
+`NODE_AUTH_TOKEN`; that command downloads what the tests need. So `check` and the tests run without it.
 
     jobs:
       check:
-        uses: chienhalan5000-ecm/ci/.github/workflows/go.yml@v1.0.0
+        permissions:
+          contents: read
+          packages: read
+        uses: chienhalan5000-ecm/ci/.github/workflows/go.yml@v2.0.0
         secrets:
-          go_platform_key: ${{ secrets.GO_PLATFORM_KEY }}
+          npm_token: ${{ secrets.GITHUB_TOKEN }}
 
 ## Publish an npm package
 
@@ -115,35 +118,32 @@ A repo with an npm package publishes it when a tag is pushed, `.github/workflows
 
     jobs:
       check:
-        uses: chienhalan5000-ecm/ci/.github/workflows/nestjs.yml@v1.0.0
+        uses: chienhalan5000-ecm/ci/.github/workflows/nestjs.yml@v2.0.0
       publish:
         needs: check
         permissions:
           contents: read
           packages: write # the shared workflow has the rights of the caller, never more
-        uses: chienhalan5000-ecm/ci/.github/workflows/npm-publish.yml@v1.0.0
+        uses: chienhalan5000-ecm/ci/.github/workflows/npm-publish.yml@v2.0.0
 
-## An image build that needs a token or a key
+## An image build that needs a token
 
-The scan takes `npm_token`, `go_platform_key`, `outbox_key` and `inbox_key`. All are optional, and only `docker build` gets them.
-Pass the ones that the Dockerfile uses:
+The scan takes `npm_token`. It is optional, and only `docker build` gets it. Pass it when the Dockerfile uses it:
 
     jobs:
       scan:
         permissions:
           contents: read
           packages: read # for npm_token; the shared workflow has the rights of the caller, never more
-        uses: chienhalan5000-ecm/ci/.github/workflows/security-scan.yml@v1.0.0
+        uses: chienhalan5000-ecm/ci/.github/workflows/security-scan.yml@v2.0.0
         with:
           images: .
         secrets:
           npm_token: ${{ secrets.GITHUB_TOKEN }}
-          go_platform_key: ${{ secrets.GO_PLATFORM_KEY }}
 
 In the Dockerfile the id is the same name. With `required=true` a missing secret stops the build and is named:
 
     RUN --mount=type=secret,id=npm_token,env=NODE_AUTH_TOKEN,required=true npm ci
-    RUN --mount=type=secret,id=go_platform_key,required=true ... # the file /run/secrets/go_platform_key
 
 A file on the PC may end with a line break, which `env=` hands on and the registry refuses. This form drops it:
 
@@ -192,8 +192,7 @@ On the PC, in the repo, with a clone of this repo beside it:
     python3 ../ci/scan/scan.py images . --image . --image ". migrate"
     ../ci/go/check.sh                       # a Go repo, after test/run.sh up; the same file as in CI
 
-An image that needs a key takes it from the same variable as in CI, for example
-`GO_PLATFORM_KEY="$(cat <file with the key>)" python3 ../ci/scan/scan.py images ...`.
+An image that needs the token takes it from the same variable as in CI: `NPM_TOKEN="$(cat <file>)" python3 ../ci/scan/scan.py images ...`.
 
 The secret scan reads commits, so commit first. The tools are kept in `~/.cache/ecm-scan`.
 

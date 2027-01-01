@@ -18,15 +18,6 @@ on:
       npm_token:
         description: Token that reads GitHub Packages
         required: false
-      go_platform_key:
-        description: Deploy key of the repo go-platform
-        required: false
-      outbox_key:
-        description: Deploy key of the repo outbox
-        required: false
-      inbox_key:
-        description: Deploy key of the repo inbox
-        required: false
 
 # No permissions here: the token has those of the caller.
 jobs:
@@ -54,6 +45,3 @@ jobs:
         with:
           images: ${{ inputs.images }}
           npm_token: ${{ secrets.npm_token }}
-          go_platform_key: ${{ secrets.go_platform_key }}
-          outbox_key: ${{ secrets.outbox_key }}
-          inbox_key: ${{ secrets.inbox_key }}

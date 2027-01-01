@@ -11,15 +11,6 @@ inputs:
   npm_token:
     description: Token that reads GitHub Packages
     default: ''
-  go_platform_key:
-    description: Deploy key of the repo go-platform
-    default: ''
-  outbox_key:
-    description: Deploy key of the repo outbox
-    default: ''
-  inbox_key:
-    description: Deploy key of the repo inbox
-    default: ''
 runs:
   using: composite
   steps:
@@ -29,9 +20,6 @@ runs:
         SKIP: ${{ inputs.skip }}
         IMAGES: ${{ inputs.images }}
         NPM_TOKEN: ${{ inputs.npm_token }}
-        GO_PLATFORM_KEY: ${{ inputs.go_platform_key }}
-        OUTBOX_KEY: ${{ inputs.outbox_key }}
-        INBOX_KEY: ${{ inputs.inbox_key }}
       run: |
         args=()
         while IFS= read -r line; do [ -z "$line" ] || args+=("--skip=$line"); done <<< "$SKIP"
