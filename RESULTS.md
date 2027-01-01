@@ -258,6 +258,23 @@ organisation: GitHub refuses them, also through its API. Nobody is on the list o
 
 Not tried here: publishing a package with `npm-publish.yml`, that needs a release of `outbox` or `inbox`. Its check of the tag ran.
 
+## `v2.0.0`: no deploy keys
+
+2027-01-01. The shared repos are public, so Go modules and Composer packages need no key. The secrets `go_platform_key`, `inbox_key` and
+`outbox_key` are gone from `go.yml`, `security-scan.yml` and `scan`. GitHub refuses a workflow that still passes one, so a repo has to remove
+them with the same pull request. No check was removed or changed.
+
+Tried on branches that call this version before its tag, in repos without a key:
+
+| Repo | Runs |
+|---|---|
+| `search`, two public Go modules, two images | [ci](https://github.com/chienhalan5000-ecm/search/actions/runs/53130007549), [security](https://github.com/chienhalan5000-ecm/search/actions/runs/53130007544) |
+| `inbox`, a Go module and an npm package with its token | [ci](https://github.com/chienhalan5000-ecm/inbox/actions/runs/53130013621), [security](https://github.com/chienhalan5000-ecm/inbox/actions/runs/53130013679) |
+| `seller`, a Composer package, two images | [ci](https://github.com/chienhalan5000-ecm/seller/actions/runs/53130020438), [security](https://github.com/chienhalan5000-ecm/seller/actions/runs/53130020785) |
+| `pricing`, two images with the npm token | [ci](https://github.com/chienhalan5000-ecm/pricing/actions/runs/53130027429), [security](https://github.com/chienhalan5000-ecm/pricing/actions/runs/53130027270) |
+
+`security` is red there for one reason only: `pins` refuses a call by branch.
+
 ## Not proven
 
 - A deploy key that opens a real private repo (ECM-56), and reading a real package with `npm_token` (ECM-57).
