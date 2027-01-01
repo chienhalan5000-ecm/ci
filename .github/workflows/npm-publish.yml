@@ -1,0 +1,31 @@
+# Publishes the npm package of a repo to GitHub Packages when a version tag is pushed. A repo calls it by tag from its own
+# .github/workflows/publish.yml, after its tests, see README.md.
+name: npm-publish
+
+on:
+  workflow_call:
+
+# No permissions here: the token has those of the caller, which needs contents: read and packages: write.
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is the version in package.json, on main
+        run: |
+          [ "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)" ] || { echo "tag $GITHUB_REF_NAME is not the version in package.json"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "the tag is not on main"; exit 1; }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # a dependency can be a private package of the organisation
+      - run: npm run build
+      - run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

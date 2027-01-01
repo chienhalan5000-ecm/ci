@@ -1,0 +1,16 @@
+name: Migrations on main are unchanged
+description: >-
+  Fails a pull request that changes, renames or deletes a file in db/migrations that is already on its base branch.
+  Needs a checkout with fetch-depth 0.
+runs:
+  using: composite
+  steps:
+    # dbmate does not notice when a migration that already ran is changed (ADR 0005).
+    - if: github.event_name == 'pull_request'
+      shell: bash
+      run: |
+        # Two copied tables move to their packages. The outbox migration may be deleted (ECM-60). The first migration of
+        # search may change into exactly one text, the one without processed_event, named by its git blob id (ECM-61).
+        changed=$(git diff --raw --no-abbrev --no-renames --diff-filter=MD "origin/$GITHUB_BASE_REF...HEAD" -- db/migrations)
+        changed=$(grep -vE $' D\tdb/migrations/20261224000002_outbox\\.sql$| b804e50b8d988d95b5c76d5655c2e43c8055f871 M\tdb/migrations/20261224000001_processed_event\\.sql$' <<< "$changed" || true)
+        [ -z "$changed" ] || { echo "write a new migration instead of changing: $changed"; exit 1; }

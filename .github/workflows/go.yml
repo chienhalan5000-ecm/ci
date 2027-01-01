@@ -1,0 +1,40 @@
+# The CI of a Go repo. A repo calls it by tag from its own .github/workflows/ci.yml, see README.md.
+name: go
+
+on:
+  workflow_call:
+    # Only for test/run.sh up, which downloads the modules. The tests and the linters do not get it.
+    secrets:
+      go_platform_key:
+        description: Deploy key of the repo go-platform
+        required: false
+      inbox_key:
+        description: Deploy key of the repo inbox
+        required: false
+      npm_token:
+        description: Token that reads GitHub Packages, for a repo with a Go and an npm package
+        required: false
+
+# No permissions here: the token has those of the caller.
+# The security scan builds the images.
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: $/migrations
+      # The same script and containers as on a developer machine, for example PostgreSQL, Kafka and Go.
+      - run: test/run.sh up
+        env:
+          GO_PLATFORM_KEY: ${{ secrets.go_platform_key }}
+          INBOX_KEY: ${{ secrets.inbox_key }}
+          NODE_AUTH_TOKEN: ${{ secrets.npm_token }}
+      # Format, vet, staticcheck, go.mod, known vulnerabilities: the same for every repo.
+      - uses: $/go
+      - name: Checks of this repo only
+        run: test/run.sh check
+      - run: test/run.sh go test -race -timeout 15m ./...

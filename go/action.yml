@@ -1,0 +1,7 @@
+name: Checks of a Go repo
+description: Runs check.sh in the Go container of the repo. Used by .github/workflows/go.yml.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/check.sh"'

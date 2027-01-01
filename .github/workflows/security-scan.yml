@@ -1,0 +1,59 @@
+# The security scan of every ECM repo. A repo calls it by tag from its own .github/workflows/security.yml, see
+# README.md.
+name: security-scan
+
+on:
+  workflow_call:
+    inputs:
+      skip:
+        description: Folders that only the secret scan reads, one per line
+        type: string
+        default: ''
+      images:
+        description: Images to build and scan, one "CONTEXT [TARGET]" per line
+        type: string
+        default: ''
+    # Only for the image builds. A Dockerfile reads one with --mount=type=secret,id=<the name here>.
+    secrets:
+      npm_token:
+        description: Token that reads GitHub Packages
+        required: false
+      go_platform_key:
+        description: Deploy key of the repo go-platform
+        required: false
+      outbox_key:
+        description: Deploy key of the repo outbox
+        required: false
+      inbox_key:
+        description: Deploy key of the repo inbox
+        required: false
+
+# No permissions here: the token has those of the caller.
+jobs:
+  source:
+    runs-on: ubuntu-slim # a third of the price of the normal runner, and enough: no Docker needed
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # secrets are searched in every commit
+          persist-credentials: false
+      - uses: $/scan # this repo at the commit of this file, so a tag never runs a scan of another version
+        with:
+          skip: ${{ inputs.skip }}
+
+  images:
+    if: inputs.images != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/scan
+        with:
+          images: ${{ inputs.images }}
+          npm_token: ${{ secrets.npm_token }}
+          go_platform_key: ${{ secrets.go_platform_key }}
+          outbox_key: ${{ secrets.outbox_key }}
+          inbox_key: ${{ secrets.inbox_key }}

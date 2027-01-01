@@ -1,0 +1,60 @@
+# Our own rules, for what the public ones miss (see RESULTS.md). The files in test/ show what they catch.
+# A reviewed exception gets a comment on its line: // nosemgrep: ecm-ts-injection, and why the value is safe.
+rules:
+  - id: ecm-ts-injection
+    message: Code, a shell command or SQL is built from a value. Use execFile with an argument list, or SQL parameters.
+    languages: [typescript, javascript]
+    severity: ERROR
+    metadata: {category: security, confidence: HIGH, owasp: 'A05:2025 - Injection'}
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: new Function(..., $X)
+          - pattern: exec($X, ...)
+          - pattern: execSync($X, ...)
+          - pattern: sql.raw($X)
+          - patterns:
+              - pattern-either:
+                  - pattern: $DB.query($X, ...)
+                  - pattern: $DB.$queryRawUnsafe($X, ...)
+              - metavariable-pattern:
+                  metavariable: $X
+                  pattern-either:
+                    - pattern: $A + $B
+                    - pattern: '`...${$A}...`'
+      - metavariable-pattern:
+          metavariable: $X
+          patterns:
+            - pattern-not: '"..."'
+
+  - id: ecm-ts-jwt-none
+    message: The algorithm "none" accepts a token that nobody signed.
+    languages: [typescript, javascript]
+    severity: ERROR
+    metadata: {category: security, confidence: HIGH, owasp: 'A07:2025 - Authentication Failures'}
+    pattern-regex: algorithms?['"]?\s*:\s*\[?[^\]\n]*['"]none['"]
+
+  - id: ecm-react-raw-html
+    message: This HTML reaches the page without escaping. Show text as {value}. JSON-LD needs every < escaped and an exception.
+    languages: [typescript, javascript]
+    severity: ERROR
+    metadata: {category: security, confidence: HIGH, owasp: 'A05:2025 - Injection'}
+    patterns:
+      - pattern-either:
+          - pattern: <$EL $NAME=... />
+          - pattern: '({$NAME: ...})'
+          - pattern: $OBJECT.$NAME = $VALUE
+          - pattern: $OBJECT[$NAME] = $VALUE
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: ^['"]?dangerouslySetInnerHTML['"]?$
+      - focus-metavariable: $NAME
+
+  - id: ecm-blade-raw-html
+    message: Blade prints {!! !!} without escaping. Use {{ }}.
+    languages: [generic]
+    paths:
+      include: ['*.blade.php']
+    severity: ERROR
+    metadata: {category: security, confidence: HIGH, owasp: 'A05:2025 - Injection'}
+    pattern-regex: '\{!!'
